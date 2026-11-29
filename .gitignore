@@ -1,0 +1,7 @@
+BoltNexa_CGHS_Billing_Setup.zip
+Requirement/*.*
+Publish/*.*
+BoltNexaCghsBilling/bin/Debug/
+BoltNexaCghsBilling/obj/Debug/net8.0-windows/*.*
+BoltNexaCghsBilling/obj/Release/net8.0-windows/
+BoltNexaCghsBilling/bin/Release/net8.0-windows/win-x64/*.*

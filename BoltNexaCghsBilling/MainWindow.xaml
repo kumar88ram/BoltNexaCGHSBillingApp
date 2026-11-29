@@ -1,0 +1,690 @@
+<Window x:Class="BoltNexaCghsBilling.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:BoltNexaCghsBilling"
+        mc:Ignorable="d"
+        Title="BoltNexa CGHS Billing App — Standalone Offline Hospital Billing" 
+        Icon="Assets/app_icon.ico"
+        Height="820" Width="1300"
+        WindowStartupLocation="CenterScreen"
+        WindowState="Maximized"
+        Background="{StaticResource BackgroundLightBrush}"
+        FontFamily="Segoe UI"
+        KeyDown="Window_KeyDown">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/> <!-- Top App Header -->
+            <RowDefinition Height="*"/>    <!-- Main Content Tabs -->
+            <RowDefinition Height="34"/>   <!-- Status Bar -->
+        </Grid.RowDefinitions>
+
+        <!-- TOP APPLICATION HEADER -->
+        <Border Grid.Row="0" Background="{StaticResource PrimaryDarkBrush}" Padding="18,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Brand / Logo -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border CornerRadius="8" Width="38" Height="38" Margin="0,0,12,0" Background="#0F766E">
+                        <Image Source="Assets/app_icon.png" Width="38" Height="38"/>
+                    </Border>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="BoltNexa CGHS Billing" FontSize="19" FontWeight="Bold" Foreground="White"/>
+                            <Border Background="#0F766E" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="v1.0" FontSize="10" FontWeight="Bold" Foreground="White"/>
+                            </Border>
+                        </StackPanel>
+                        <TextBlock x:Name="TxtHospitalSubtitle" Text="BOLTNEXA HEALTHCARE CENTRE | Empanelled CGHS No: CGHS/DEL/2026/089" 
+                                   FontSize="11" Foreground="#94A3B8"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Navigation Tabs -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="BtnNavBilling" Content="📝 Billing Counter (F2)" 
+                            Style="{StaticResource PrimaryButton}" Margin="0,0,6,0" Click="NavBilling_Click"/>
+                    <Button x:Name="BtnNavHistory" Content="📋 Bill History (F3)" 
+                            Style="{StaticResource SecondaryButton}" Margin="0,0,6,0" Click="NavHistory_Click"/>
+                    <Button x:Name="BtnNavRates" Content="🔍 CGHS Rates (F4)" 
+                            Style="{StaticResource SecondaryButton}" Margin="0,0,6,0" Click="NavRates_Click"/>
+                    <Button x:Name="BtnNavSettings" Content="⚙ Settings (F9)" 
+                            Style="{StaticResource SecondaryButton}" Margin="0,0,6,0" Click="NavSettings_Click"/>
+                    <Button x:Name="BtnNavAbout" Content="ℹ️ About Us (F1)" 
+                            Style="{StaticResource SecondaryButton}" Click="NavAbout_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- MAIN CONTENT AREA -->
+        <TabControl x:Name="MainTabs" Grid.Row="1" BorderThickness="0" Background="Transparent">
+            <TabControl.ItemContainerStyle>
+                <Style TargetType="TabItem">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </Style>
+            </TabControl.ItemContainerStyle>
+
+            <!-- TAB 0: BILLING COUNTER -->
+            <TabItem>
+                <Grid Margin="16,12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/> <!-- Rate & Facility Selector Bar -->
+                        <RowDefinition Height="Auto"/> <!-- Patient Details -->
+                        <RowDefinition Height="Auto"/> <!-- Item Search & Add Bar -->
+                        <RowDefinition Height="*"/>    <!-- Items DataGrid -->
+                        <RowDefinition Height="Auto"/> <!-- Bottom Summary & Action -->
+                    </Grid.RowDefinitions>
+
+                    <!-- 1. RATE & FACILITY SELECTOR BAR (AUDIO REQUIREMENT) -->
+                    <Border Grid.Row="0" Background="White" BorderBrush="{StaticResource BorderBrush}" 
+                            BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- NABH vs Non-NABH Switch -->
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="Hospital Rate Category:" FontWeight="Bold" FontSize="13" 
+                                           VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                
+                                <RadioButton x:Name="RbNabh" Content="● NABH Rates" GroupName="FacilityType" 
+                                             IsChecked="True" FontSize="13" FontWeight="SemiBold" 
+                                             Foreground="{StaticResource TealBrandBrush}"
+                                             Margin="0,0,16,0" VerticalAlignment="Center"
+                                             Checked="Facility_Changed"/>
+                                
+                                <RadioButton x:Name="RbNonNabh" Content="○ NON-NABH Rates" GroupName="FacilityType" 
+                                             FontSize="13" FontWeight="SemiBold" Foreground="#D97706"
+                                             VerticalAlignment="Center" Checked="Facility_Changed"/>
+                            </StackPanel>
+
+                            <!-- Tier & Ward Dropdowns -->
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="City Tier:" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" 
+                                           VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <ComboBox x:Name="CmbTier" Width="100" Style="{StaticResource ModernComboBox}" 
+                                          Margin="0,0,14,0" SelectionChanged="RateParam_Changed">
+                                    <ComboBoxItem Content="Tier I" Tag="tier_i" IsSelected="True"/>
+                                    <ComboBoxItem Content="Tier II" Tag="tier_ii"/>
+                                    <ComboBoxItem Content="Tier III" Tag="tier_iii"/>
+                                </ComboBox>
+
+                                <TextBlock Text="Ward Type:" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" 
+                                           VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <ComboBox x:Name="CmbWard" Width="140" Style="{StaticResource ModernComboBox}" 
+                                          Margin="0,0,14,0" SelectionChanged="RateParam_Changed">
+                                    <ComboBoxItem Content="General Ward" Tag="general_ward" IsSelected="True"/>
+                                    <ComboBoxItem Content="Semi-Private" Tag="semi_private_ward"/>
+                                    <ComboBoxItem Content="Private Ward" Tag="private_ward"/>
+                                </ComboBox>
+
+                                <Button Content="🔄 Recalculate Rates" Style="{StaticResource SecondaryButton}" 
+                                        Padding="10,4" FontSize="11" Click="BtnRecalculate_Click"
+                                        ToolTip="Recalculate all current items using the selected facility rate"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- 2. PATIENT DETAILS CARD -->
+                    <Border Grid.Row="1" Background="White" BorderBrush="{StaticResource BorderBrush}" 
+                            BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Text="PATIENT &amp; CGHS BENEFICIARY DETAILS" 
+                                       FontSize="11" FontWeight="Bold" Foreground="{StaticResource TealBrandBrush}" 
+                                       Margin="0,0,0,8"/>
+
+                            <Grid Grid.Row="1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="130"/>
+                                    <ColumnDefinition Width="70"/>
+                                    <ColumnDefinition Width="100"/>
+                                    <ColumnDefinition Width="160"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Beneficiary ID -->
+                                <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                                    <TextBlock Text="Beneficiary ID" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,3"/>
+                                    <TextBox x:Name="TxtBeneficiaryId" Style="{StaticResource ModernTextBox}"/>
+                                </StackPanel>
+
+                                <!-- Patient Name -->
+                                <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                                    <TextBlock Text="Patient Name *" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,3"/>
+                                    <TextBox x:Name="TxtPatientName" Style="{StaticResource ModernTextBox}"/>
+                                </StackPanel>
+
+                                <!-- Card No -->
+                                <StackPanel Grid.Column="2" Margin="0,0,8,0">
+                                    <TextBlock Text="CGHS Card No" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,3"/>
+                                    <TextBox x:Name="TxtCardNo" Style="{StaticResource ModernTextBox}"/>
+                                </StackPanel>
+
+                                <!-- Mobile -->
+                                <StackPanel Grid.Column="3" Margin="0,0,8,0">
+                                    <TextBlock Text="Mobile No" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,3"/>
+                                    <TextBox x:Name="TxtMobile" Style="{StaticResource ModernTextBox}"/>
+                                </StackPanel>
+
+                                <!-- Age -->
+                                <StackPanel Grid.Column="4" Margin="0,0,8,0">
+                                    <TextBlock Text="Age" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,3"/>
+                                    <TextBox x:Name="TxtAge" Style="{StaticResource ModernTextBox}"/>
+                                </StackPanel>
+
+                                <!-- Gender -->
+                                <StackPanel Grid.Column="5" Margin="0,0,8,0">
+                                    <TextBlock Text="Gender" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,3"/>
+                                    <ComboBox x:Name="CmbGender" Style="{StaticResource ModernComboBox}">
+                                        <ComboBoxItem Content="Male" IsSelected="True"/>
+                                        <ComboBoxItem Content="Female"/>
+                                        <ComboBoxItem Content="Other"/>
+                                    </ComboBox>
+                                </StackPanel>
+
+                                <!-- Doctor / Ref -->
+                                <StackPanel Grid.Column="6">
+                                    <TextBlock Text="Referring Doctor / Dept" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,3"/>
+                                    <TextBox x:Name="TxtDoctor" Style="{StaticResource ModernTextBox}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <!-- 3. FAST ITEM SEARCH & ADD BAR -->
+                    <Border Grid.Row="2" Background="#E0F2FE" BorderBrush="#BAE6FD" 
+                            BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="80"/>
+                                <ColumnDefinition Width="130"/>
+                                <ColumnDefinition Width="110"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Search Input & Popup -->
+                            <Grid Grid.Column="0" Margin="0,0,10,0">
+                                <StackPanel>
+                                    <TextBlock Text="Search CGHS Code or Investigation Name (e.g. CBC, LB001, MRI, Sugar, Consultation)" 
+                                               FontSize="11" FontWeight="SemiBold" Foreground="#0369A1" Margin="0,0,0,3"/>
+                                    <TextBox x:Name="TxtSearchItem" Style="{StaticResource ModernTextBox}" 
+                                             TextChanged="TxtSearchItem_TextChanged"
+                                             PreviewKeyDown="TxtSearchItem_PreviewKeyDown"/>
+                                </StackPanel>
+
+                                <!-- Autocomplete Dropdown Popup -->
+                                <Popup x:Name="SearchPopup" PlacementTarget="{Binding ElementName=TxtSearchItem}" 
+                                       Placement="Bottom" StaysOpen="False" Width="680" MaxHeight="300">
+                                    <Border Background="White" BorderBrush="{StaticResource TealBrandBrush}" 
+                                            BorderThickness="1.5" CornerRadius="6">
+                                        <ListBox x:Name="LstSearchResults" SelectionMode="Single"
+                                                 DisplayMemberPath="DisplayText"
+                                                 PreviewKeyDown="LstSearchResults_PreviewKeyDown"
+                                                 MouseDoubleClick="LstSearchResults_MouseDoubleClick"/>
+                                    </Border>
+                                </Popup>
+                            </Grid>
+
+                            <!-- Qty -->
+                            <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                                <TextBlock Text="Quantity" FontSize="11" FontWeight="SemiBold" Foreground="#0369A1" Margin="0,0,0,3"/>
+                                <TextBox x:Name="TxtQty" Text="1" Style="{StaticResource ModernTextBox}" 
+                                         HorizontalContentAlignment="Center" PreviewKeyDown="TxtQty_PreviewKeyDown"/>
+                            </StackPanel>
+
+                            <!-- Rate preview -->
+                            <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                                <TextBlock Text="Rate Preview" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,3"/>
+                                <TextBox x:Name="TxtSelectedRatePreview" Text="₹0.00" Style="{StaticResource ModernTextBox}" 
+                                         IsReadOnly="True" Background="#F8FAFC" FontWeight="Bold"/>
+                            </StackPanel>
+
+                            <!-- Add Button -->
+                            <StackPanel Grid.Column="3" VerticalAlignment="Bottom">
+                                <Button x:Name="BtnAddItem" Content="➕ Add (Enter)" Height="34" 
+                                        Style="{StaticResource PrimaryButton}" Click="BtnAddItem_Click"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- 4. ACTIVE BILL ITEMS GRID -->
+                    <Border Grid.Row="3" Background="White" BorderBrush="{StaticResource BorderBrush}" 
+                            BorderThickness="1" CornerRadius="8" Margin="0,0,0,10">
+                        <DataGrid x:Name="DgBillItems" AutoGenerateColumns="False" 
+                                  CanUserAddRows="False" CanUserDeleteRows="False"
+                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                                  HorizontalGridLinesBrush="#E2E8F0" Background="Transparent"
+                                  BorderThickness="0" RowHeight="32" FontSize="13">
+                            <DataGrid.ColumnHeaderStyle>
+                                <Style TargetType="DataGridColumnHeader">
+                                    <Setter Property="Background" Value="#F8FAFC"/>
+                                    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                    <Setter Property="Padding" Value="10,8"/>
+                                    <Setter Property="BorderBrush" Value="#E2E8F0"/>
+                                    <Setter Property="BorderThickness" Value="0,0,1,1"/>
+                                </Style>
+                            </DataGrid.ColumnHeaderStyle>
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Code" Binding="{Binding CghsCode}" Width="100" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="Investigation / Procedure Name" Binding="{Binding ProcedureName}" Width="*" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="Speciality" Binding="{Binding Speciality}" Width="180" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="Rate (₹)" Binding="{Binding UnitRate, StringFormat={}{0:N2}}" Width="110" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="Qty" Binding="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}" Width="70"/>
+                                <DataGridTextColumn Header="Total (₹)" Binding="{Binding TotalAmount, StringFormat={}{0:N2}}" Width="120" IsReadOnly="True"/>
+                                <DataGridTemplateColumn Width="70">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Content="✕" Foreground="#DC2626" Background="Transparent" 
+                                                    BorderThickness="0" FontWeight="Bold" Cursor="Hand"
+                                                    Click="BtnRemoveItem_Click" ToolTip="Remove row"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+
+                    <!-- 5. BOTTOM SUMMARY & ACTIONS STRIP -->
+                    <Border Grid.Row="4" Background="White" BorderBrush="{StaticResource BorderBrush}" 
+                            BorderThickness="1" CornerRadius="8" Padding="16,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/> <!-- Bill Info -->
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/> <!-- Totals & Net -->
+                                <ColumnDefinition Width="Auto"/> <!-- Action Buttons -->
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Bill Metadata & Mode -->
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <StackPanel Margin="0,0,20,0">
+                                    <TextBlock Text="Bill Number" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                    <TextBlock x:Name="TxtBillNoDisplay" Text="BN-CGHS-2026-0001" FontSize="14" FontWeight="Bold"/>
+                                </StackPanel>
+
+                                <StackPanel Margin="0,0,20,0">
+                                    <TextBlock Text="Payment Mode" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                    <ComboBox x:Name="CmbPaymentMode" Width="130" Style="{StaticResource ModernComboBox}">
+                                        <ComboBoxItem Content="Cash" IsSelected="True"/>
+                                        <ComboBoxItem Content="UPI / QR"/>
+                                        <ComboBoxItem Content="Debit / Credit Card"/>
+                                        <ComboBoxItem Content="CGHS Credit Claim"/>
+                                    </ComboBox>
+                                </StackPanel>
+
+                                <StackPanel>
+                                    <TextBlock Text="Remarks / Notes" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                    <TextBox x:Name="TxtRemarks" Width="200" Style="{StaticResource ModernTextBox}"/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Totals Box -->
+                            <Border Grid.Column="2" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" 
+                                    CornerRadius="6" Padding="16,8" Margin="0,0,18,0">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <StackPanel Margin="0,0,20,0">
+                                        <TextBlock Text="Total Items" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                        <TextBlock x:Name="TxtTotalItems" Text="0" FontSize="16" FontWeight="SemiBold"/>
+                                    </StackPanel>
+
+                                    <StackPanel Margin="0,0,20,0">
+                                        <TextBlock Text="Gross Amount" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                        <TextBlock x:Name="TxtGrossAmount" Text="₹0.00" FontSize="16" FontWeight="SemiBold"/>
+                                    </StackPanel>
+
+                                    <StackPanel Margin="0,0,20,0">
+                                        <TextBlock Text="Discount (₹)" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                        <TextBox x:Name="TxtDiscount" Text="0" Width="80" Style="{StaticResource ModernTextBox}" 
+                                                 TextChanged="TxtDiscount_TextChanged"/>
+                                    </StackPanel>
+
+                                    <StackPanel>
+                                        <TextBlock Text="NET AMOUNT" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TealBrandBrush}"/>
+                                        <TextBlock x:Name="TxtNetAmount" Text="₹0.00" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TealBrandBrush}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Main Actions -->
+                            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="BtnSaveAndPrint" Content="🖨 Save &amp; Print (F5)" 
+                                        Style="{StaticResource SuccessButton}" Height="40" Padding="18,0" 
+                                        FontSize="14" Margin="0,0,8,0" Click="BtnSaveAndPrint_Click"/>
+                                
+                                <Button x:Name="BtnSaveOnly" Content="💾 Save Only" 
+                                        Style="{StaticResource PrimaryButton}" Height="40" Padding="14,0" 
+                                        Margin="0,0,8,0" Click="BtnSaveOnly_Click"/>
+
+                                <Button x:Name="BtnClearForm" Content="🧹 Clear (Esc)" 
+                                        Style="{StaticResource SecondaryButton}" Height="40" Padding="14,0" 
+                                        Click="BtnClearForm_Click"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- TAB 1: BILL HISTORY -->
+            <TabItem>
+                <Grid Margin="16,12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Background="White" BorderBrush="{StaticResource BorderBrush}" 
+                            BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="Search Past Bills:" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <TextBox x:Name="TxtHistorySearch" Width="300" Style="{StaticResource ModernTextBox}" 
+                                         TextChanged="TxtHistorySearch_TextChanged"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button Content="🔄 Refresh Bills" Style="{StaticResource PrimaryButton}" Click="BtnRefreshHistory_Click"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Grid.Row="1" Background="White" BorderBrush="{StaticResource BorderBrush}" 
+                            BorderThickness="1" CornerRadius="8">
+                        <DataGrid x:Name="DgBillHistory" AutoGenerateColumns="False" CanUserAddRows="False"
+                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                                  HorizontalGridLinesBrush="#E2E8F0" Background="Transparent"
+                                  BorderThickness="0" RowHeight="34" FontSize="13">
+                            <DataGrid.ColumnHeaderStyle>
+                                <Style TargetType="DataGridColumnHeader">
+                                    <Setter Property="Background" Value="#F8FAFC"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                    <Setter Property="Padding" Value="10,8"/>
+                                </Style>
+                            </DataGrid.ColumnHeaderStyle>
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Bill No" Binding="{Binding BillNo}" Width="150" FontWeight="Bold"/>
+                                <DataGridTextColumn Header="Date &amp; Time" Binding="{Binding BillDate, StringFormat={}{0:dd-MM-yyyy HH:mm}}" Width="140"/>
+                                <DataGridTextColumn Header="Patient Name" Binding="{Binding PatientName}" Width="*"/>
+                                <DataGridTextColumn Header="Card / Ben. ID" Binding="{Binding BeneficiaryId}" Width="140"/>
+                                <DataGridTextColumn Header="Facility" Binding="{Binding FacilityType}" Width="100"/>
+                                <DataGridTextColumn Header="Tier / Ward" Binding="{Binding WardType}" Width="120"/>
+                                <DataGridTextColumn Header="Net Amount" Binding="{Binding NetAmount, StringFormat={}{0:N2}}" Width="120" FontWeight="Bold"/>
+                                <DataGridTextColumn Header="Mode" Binding="{Binding PaymentMode}" Width="100"/>
+                                <DataGridTemplateColumn Width="110">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Content="🖨 Re-Print" Padding="8,2" FontSize="11" 
+                                                    Style="{StaticResource PrimaryButton}" Click="BtnReprintHistory_Click"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- TAB 2: CGHS RATE MASTER EXPLORER -->
+            <TabItem>
+                <Grid Margin="16,12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Background="White" BorderBrush="{StaticResource BorderBrush}" 
+                            BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="Search 2,594 CGHS Tests / Procedures:" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <TextBox x:Name="TxtMasterSearch" Width="360" Style="{StaticResource ModernTextBox}" 
+                                         TextChanged="TxtMasterSearch_TextChanged"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <TextBlock Text="Showing active rates for comparison" VerticalAlignment="Center" 
+                                           FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Grid.Row="1" Background="White" BorderBrush="{StaticResource BorderBrush}" 
+                            BorderThickness="1" CornerRadius="8">
+                        <DataGrid x:Name="DgRateMaster" AutoGenerateColumns="False" CanUserAddRows="False"
+                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                                  HorizontalGridLinesBrush="#E2E8F0" Background="Transparent"
+                                  BorderThickness="0" RowHeight="32" FontSize="13">
+                            <DataGrid.ColumnHeaderStyle>
+                                <Style TargetType="DataGridColumnHeader">
+                                    <Setter Property="Background" Value="#F8FAFC"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                    <Setter Property="Padding" Value="10,8"/>
+                                </Style>
+                            </DataGrid.ColumnHeaderStyle>
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="S.No" Binding="{Binding SNo}" Width="70"/>
+                                <DataGridTextColumn Header="CGHS Code" Binding="{Binding CghsCode}" Width="110" FontWeight="Bold"/>
+                                <DataGridTextColumn Header="Procedure / Investigation" Binding="{Binding ProcedureName}" Width="*"/>
+                                <DataGridTextColumn Header="Speciality" Binding="{Binding Speciality}" Width="220"/>
+                                <DataGridTextColumn Header="Active Rate (₹)" Binding="{Binding Rate, StringFormat={}{0:N2}}" Width="130" FontWeight="Bold"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- TAB 3: SETTINGS -->
+            <TabItem>
+                <Grid Margin="16,12">
+                    <Border Background="White" BorderBrush="{StaticResource BorderBrush}" 
+                            BorderThickness="1" CornerRadius="8" Padding="24" MaxWidth="700" HorizontalAlignment="Left">
+                        <StackPanel>
+                            <TextBlock Text="HOSPITAL &amp; BILLING CONFIGURATION" FontSize="16" FontWeight="Bold" 
+                                       Foreground="{StaticResource PrimaryDarkBrush}" Margin="0,0,0,16"/>
+
+                            <TextBlock Text="Hospital / Centre Name" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                            <TextBox x:Name="TxtSetHospitalName" Style="{StaticResource ModernTextBox}" Margin="0,0,0,14"/>
+
+                            <TextBlock Text="CGHS Empanelment Code" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                            <TextBox x:Name="TxtSetCghsCode" Style="{StaticResource ModernTextBox}" Margin="0,0,0,14"/>
+
+                            <TextBlock Text="Address / Location" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                            <TextBox x:Name="TxtSetAddress" Style="{StaticResource ModernTextBox}" Margin="0,0,0,14"/>
+
+                            <TextBlock Text="Contact Number" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                            <TextBox x:Name="TxtSetContact" Style="{StaticResource ModernTextBox}" Margin="0,0,0,14"/>
+
+                            <TextBlock Text="Receipt Footer Note" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                            <TextBox x:Name="TxtSetFooter" Style="{StaticResource ModernTextBox}" Margin="0,0,0,20"/>
+
+                            <Button Content="💾 Save Settings" Style="{StaticResource PrimaryButton}" 
+                                    Width="160" HorizontalAlignment="Left" Click="BtnSaveSettings_Click"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- TAB 4: ABOUT US (BOLTNEXA.COM & WEBUNITECH SOLUTIONS LLP) -->
+            <TabItem>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <Grid Margin="24,16" MaxWidth="920" HorizontalAlignment="Left">
+                        <StackPanel>
+                            <!-- About Card -->
+                            <Border Background="White" BorderBrush="{StaticResource BorderBrush}" 
+                                    BorderThickness="1" CornerRadius="10" Padding="28" Margin="0,0,0,16">
+                                <StackPanel>
+                                    <!-- Header Banner with Logo -->
+                                    <Grid Margin="0,0,0,20">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <Border Grid.Column="0" CornerRadius="12" Width="68" Height="68" Margin="0,0,18,0">
+                                            <Image Source="Assets/app_icon.png" Width="68" Height="68"/>
+                                        </Border>
+
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="BoltNexa CGHS Billing App" FontSize="22" FontWeight="Bold" Foreground="{StaticResource PrimaryDarkBrush}"/>
+                                            <TextBlock Text="High-Speed Standalone Hospital &amp; Diagnostic Rate Management System" FontSize="13" Foreground="{StaticResource TealBrandBrush}" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Version 1.0.0 (Offline Desktop Edition) | Build 2026.11" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Separator Background="#E2E8F0" Margin="0,0,0,20"/>
+
+                                    <!-- About BoltNexa -->
+                                    <TextBlock Text="ABOUT BOLTNEXA" FontSize="14" FontWeight="Bold" Foreground="{StaticResource PrimaryDarkBrush}" Margin="0,0,0,8"/>
+                                    <TextBlock TextWrapping="Wrap" LineHeight="22" FontSize="13" Foreground="#334155" Margin="0,0,0,16">
+                                        <Bold>BoltNexa</Bold> is an advanced enterprise software suite designed to streamline business workflows, healthcare billing, inventory management, and digital operations. Built specifically for high-speed counter billing and error-free processing, BoltNexa replaces cumbersome Excel spreadsheets with instant fuzzy-search intelligence, automated rate calculations, and robust audit trails.
+                                    </TextBlock>
+
+                                    <!-- Key Features Grid -->
+                                    <Grid Margin="0,0,0,20">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <Border Grid.Row="0" Grid.Column="0" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="14" Margin="0,0,8,8">
+                                            <StackPanel>
+                                                <TextBlock Text="⚡ 100% Offline Resilience" FontWeight="Bold" FontSize="12" Foreground="{StaticResource TealBrandBrush}"/>
+                                                <TextBlock Text="Pre-loaded local SQLite database with 2,594 CGHS tests and 54,474 official rates. Runs smoothly without internet connectivity." FontSize="11" Foreground="#475569" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <Border Grid.Row="0" Grid.Column="1" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="14" Margin="8,0,0,8">
+                                            <StackPanel>
+                                                <TextBlock Text="🎯 One-Click NABH / Non-NABH Switch" FontWeight="Bold" FontSize="12" Foreground="{StaticResource TealBrandBrush}"/>
+                                                <TextBlock Text="Instant toggling dynamically recalculates rates for current and newly added investigations as mandated by CGHS norms." FontSize="11" Foreground="#475569" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <Border Grid.Row="1" Grid.Column="0" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="14" Margin="0,8,8,0">
+                                            <StackPanel>
+                                                <TextBlock Text="⌨️ Keyboard-First Speed" FontWeight="Bold" FontSize="12" Foreground="{StaticResource TealBrandBrush}"/>
+                                                <TextBlock Text="Search by CGHS alphanumeric code or test name, select with arrow keys, and add with Enter. Built for fast billing counters." FontSize="11" Foreground="#475569" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <Border Grid.Row="1" Grid.Column="1" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="14" Margin="8,8,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="🖨️ Multi-Format Printing" FontWeight="Bold" FontSize="12" Foreground="{StaticResource TealBrandBrush}"/>
+                                                <TextBlock Text="Official CGHS A4 tax invoices and 80mm POS thermal receipts with automated bill numbering and digital signatures." FontSize="11" Foreground="#475569" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+
+                                    <!-- Company Attribution & Website -->
+                                    <Border Background="#F0FDF4" BorderBrush="#BBF7D0" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,20">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="ORGANIZATION &amp; DEVELOPER" FontSize="11" FontWeight="Bold" Foreground="#15803D" Margin="0,0,0,4"/>
+                                                <TextBlock Text="Webunitech Solutions LLP" FontSize="16" FontWeight="Bold" Foreground="#0F172A"/>
+                                                <TextBlock Text="Enterprise Software, Healthcare Digital Transformation &amp; ERP Solutions" FontSize="12" Foreground="#475569"/>
+                                            </StackPanel>
+
+                                            <Button Grid.Column="1" Content="🌐 Visit BoltNexa.com" Style="{StaticResource PrimaryButton}" 
+                                                    VerticalAlignment="Center" Padding="16,8" Click="BtnVisitWebsite_Click"/>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Exact Wording Pill matching screenshot -->
+                                    <Border Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="1" 
+                                            CornerRadius="16" Padding="20,10" HorizontalAlignment="Center" Margin="0,15,0,0">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <TextBlock FontSize="12" HorizontalAlignment="Center" Margin="0,0,0,4">
+                                                <Run Text="Building Smarter Business Software " Foreground="#1E293B" FontWeight="SemiBold"/>
+                                                <Run Text="for a Digital World." Foreground="#0284C7" FontWeight="Bold"/>
+                                                <Run Text="  •  " Foreground="#94A3B8"/>
+                                                <Run Text="Made with " Foreground="#475569"/>
+                                                <Run Text="❤️" Foreground="#DC2626"/>
+                                                <Run Text=" in India" Foreground="#475569"/>
+                                                <Run Text="  •  " Foreground="#94A3B8"/>
+                                                <Run Text="Powered by " Foreground="#475569"/>
+                                                <Run Text="BoltNexa.com" Foreground="#0284C7" FontWeight="Bold"/>
+                                            </TextBlock>
+                                            <TextBlock Text="A Product of Webunitech Solutions LLP" FontSize="11" FontWeight="Bold" 
+                                                       Foreground="#0F766E" HorizontalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+
+        <!-- STATUS BAR -->
+        <Border Grid.Row="2" Background="#1E293B" Padding="14,0" Height="36">
+            <Grid VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="TxtStatus" Text="Ready | Database: Local SQLite | 2,594 CGHS Items Loaded" 
+                           FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                
+                <!-- Bottom Center Exact Wording Pill matching screenshot -->
+                <Border Grid.Column="1" Background="White" CornerRadius="12" Padding="16,3" 
+                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                        BorderBrush="#E2E8F0" BorderThickness="1">
+                    <TextBlock FontSize="11" VerticalAlignment="Center">
+                        <Run Text="Building Smarter Business Software " Foreground="#1E293B" FontWeight="SemiBold"/>
+                        <Run Text="for a Digital World." Foreground="#0284C7" FontWeight="Bold"/>
+                        <Run Text="  •  " Foreground="#94A3B8"/>
+                        <Run Text="Made with " Foreground="#475569"/>
+                        <Run Text="❤️" Foreground="#DC2626"/>
+                        <Run Text=" in India" Foreground="#475569"/>
+                        <Run Text="  •  " Foreground="#94A3B8"/>
+                        <Run Text="Powered by " Foreground="#475569"/>
+                        <Run Text="BoltNexa.com" Foreground="#0284C7" FontWeight="Bold"/>
+                        <Run Text="  •  " Foreground="#94A3B8"/>
+                        <Run Text="A Product of Webunitech Solutions LLP" Foreground="#0F766E" FontWeight="Bold"/>
+                    </TextBlock>
+                </Border>
+
+                <TextBlock Grid.Column="2" Text="BoltNexa ERPs v1.0" 
+                           FontSize="11" Foreground="#64748B" VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
